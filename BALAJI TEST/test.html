@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JMP Computer Online Test</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #2a5298;
+    color: white;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; margin: 0;
+  }
+  .container {
+    background: rgba(0,0,0,0.7);
+    padding: 20px; border-radius: 12px;
+    max-width: 500px; width: 90%;
+    text-align: center;
+  }
+  input[type=text] {
+    width: 100%; padding: 10px;
+    margin: 12px 0; border-radius: 8px; border:none;
+    font-size: 16px;
+  }
+  button {
+    padding: 12px 20px;
+    border:none; border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+    background: #1e88e5;
+    color: white;
+  }
+  .hidden {display:none;}
+  #countdown-timer {
+    font-size: 48px; margin: 20px 0; font-weight: bold;
+  }
+  .question {
+    font-weight: bold;
+    font-size: 18px;
+    margin: 12px 0;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .option-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 16px;
+    color: white;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.3s;
+  }
+  .option-btn.correct { background-color: #4caf50 !important; }
+  .option-btn.wrong { background-color: #e53935 !important; }
+  .option-btn:disabled { cursor: default; opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<div class="container" id="name-entry">
+  <h1>JMP Computer Online Test</h1>
+  <label for="name">अपना नाम लिखें:</label>
+  <input type="text" id="name" placeholder="उदा. राम कुमार" />
+  <button id="proceedBtn">Start</button>
+  <p id="name-error" style="color:#f88; margin-top:10px;"></p>
+</div>
+
+<div class="container hidden" id="countdown-screen">
+  <h1>JMP Computer Online Test</h1>
+  <p>टेस्ट शाम 8 बजे शुरू होगा।</p>
+  <div id="countdown-timer">00:00:00</div>
+</div>
+
+<div class="container hidden" id="test-screen">
+  <h1>JMP Computer Online Test</h1>
+  <div id="question-section">
+    <div class="question" id="question-text"></div>
+    <div class="options" id="options"></div>
+    <small>प्रत्येक सवाल का जवाब दें, सही जवाब पर हरा रंग दिखेगा।</small>
+  </div>
+  <div id="result-section" class="hidden">
+    <h2>टेस्ट पूरा हुआ!</h2>
+    <p id="score-text"></p>
+  </div>
+</div>
+
+<script>
+  const nameEntryDiv = document.getElementById('name-entry');
+  const countdownDiv = document.getElementById('countdown-screen');
+  const testScreenDiv = document.getElementById('test-screen');
+  const proceedBtn = document.getElementById('proceedBtn');
+  const nameInput = document.getElementById('name');
+  const nameError = document.getElementById('name-error');
+
+  const questionText = document.getElementById('question-text');
+  const optionsDiv = document.getElementById('options');
+  const resultSection = document.getElementById('result-section');
+  const scoreText = document.getElementById('score-text');
+
+  const questions = [
+    {q:"RAM का पूरा नाम क्या है?", opts:["Read Access Memory","Random Access Memory","Read Only Memory","Rapid Access Module"], a:1},
+    {q:"ROM किसके लिए उपयोगी है?", opts:["अस्थायी स्टोरेज","स्थायी स्टोरेज","डाटा प्रोसेसिंग","नेटवर्किंग"], a:1},
+    {q:"CPU का कार्य क्या है?", opts:["डाटा स्टोरेज","डाटा प्रोसेसिंग","इनपुट देना","डिस्प्ले करना"], a:1},
+    {q:"इनपुट डिवाइस का उदाहरण कौन सा है?", opts:["माउस","हार्ड ड्राइव","CPU","कैश"], a:0},
+    {q:"आउटपुट डिवाइस का उदाहरण है", opts:["मॉनिटर","कीबोर्ड","RAM","ROM"], a:0},
+    {q:"प्रिंटर क्या करता है?", opts:["डाटा स्टोर करता है","डिजिटल डाटा को कागज पर प्रिंट करता है","डाटा प्रोसेस करता है","नेटवर्क कनेक्शन देता है"], a:1},
+    {q:"मॉनिटर किसका उदाहरण है?", opts:["इनपुट डिवाइस","आउटपुट डिवाइस","स्टोरेज डिवाइस","नेटवर्क डिवाइस"], a:1},
+    {q:"कंप्यूटर की मेमोरी किसका हिस्सा है?", opts:["CPU","RAM","मॉनिटर","कीबोर्ड"], a:1},
+    {q:"USB क्या है?", opts:["इनपुट डिवाइस","डाटा ट्रांसफर पोर्ट","प्रोसेसर","सॉफ्टवेयर"], a:1},
+    {q:"SSD और HDD में मुख्य अंतर क्या है?", opts:["SSD में चलती पार्ट्स नहीं होती","HDD में चलती पार्ट्स होती हैं","दोनों एक जैसे हैं","SSD धीमा होता है"], a:0},
+    {q:"Cache मेमोरी क्या है?", opts:["प्राइमरी मेमोरी का प्रकार","सेकंडरी स्टोरेज","एक तेज़, छोटी मेमोरी स्टोर","नेटवर्क डिवाइस"], a:2},
+    {q:"कंप्यूटर में डेटा स्टोर करने के लिए क्या उपयोग होता है?", opts:["RAM","ROM","हार्ड डिस्क","CPU"], a:2},
+    {q:"Operating System का क्या काम है?", opts:["सॉफ्टवेयर इंस्टॉल करना","कंप्यूटर को नियंत्रित करना","डाटा स्टोर करना","हार्डवेयर बनाना"], a:1},
+    {q:"माउस किस प्रकार का डिवाइस है?", opts:["इनपुट डिवाइस","आउटपुट डिवाइस","स्टोरेज डिवाइस","प्रोसेसर"], a:0},
+    {q:"Bluetooth किस प्रकार की तकनीक है?", opts:["वायरलेस कनेक्टिविटी","स्टोरेज","प्रोसेसर टाइप","OS टाइप"], a:0},
+    {q:"कीबोर्ड किसका उदाहरण है?", opts:["इनपुट डिवाइस","आउटपुट डिवाइस","स्टोरेज डिवाइस","नेटवर्क डिवाइस"], a:0},
+    {q:"CPU का फुल फॉर्म क्या है?", opts:["Central Processing Unit","Central Programming Unit","Computer Processing Unit","Control Processing Unit"], a:0},
+    {q:"डाटा प्रोसेसिंग कहां होती है?", opts:["CPU में","RAM में","ROM में","मॉनिटर में"], a:0},
+    {q:"Printer किस लिए उपयोगी है?", opts:["डाटा सेव करने के लिए","कागज पर दस्तावेज़ प्रिंट करने के लिए","डाटा प्रोसेस करने के लिए","नेटवर्क से कनेक्ट करने के लिए"], a:1},
+    {q:"RAM किस प्रकार की मेमोरी है?", opts:["वोलाटाइल","नॉन-वोलाटाइल","स्थायी","ऑफलाइन"], a:0}
+  ];
+
+  let currentQIndex = 0;
+  let score = 0;
+  let answered = false;
+  let questionTimer = null;
+  let countdownInterval = null;
+
+  proceedBtn.onclick = () => {
+    const name = nameInput.value.trim();
+    if(name === ''){
+      nameError.textContent = 'कृपया अपना नाम लिखें।';
+      return;
+    }
+    nameError.textContent = '';
+
+    nameEntryDiv.classList.add('hidden');
+    countdownDiv.classList.remove('hidden');
+
+    startCountdownTo8PM();
+  };
+
+  function startCountdownTo8PM(){
+    function pad(n){ return n < 10 ? '0' + n : n; }
+    countdownInterval = setInterval(() => {
+      const now = new Date();
+      let target = new Date();
+      target.setHours(20,0,0,0); // आज शाम 8 बजे
+
+      // अगर समय 8 बजे के बाद है तो अगले दिन शाम 8 बजे तक काउंटडाउन
+      if(now > target){
+        target.setDate(target.getDate() + 1);
+      }
+
+      let diff = Math.floor((target - now) / 1000);
+
+      if(diff <= 0){
+        clearInterval(countdownInterval);
+        countdownDiv.classList.add('hidden');
+        startTest();
+        return;
+      }
+
+      let hrs = Math.floor(diff / 3600);
+      let mins = Math.floor((diff % 3600) / 60);
+      let secs = diff % 60;
+
+      countdownTimer.textContent = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    }, 1000);
+  }
+
+  function startTest(){
+    countdownDiv.classList.add('hidden');
+    testScreenDiv.classList.remove('hidden');
+    showQuestion();
+  }
+
+  function showQuestion(){
+    answered = false;
+    let q = questions[currentQIndex];
+    questionText.textContent = `${currentQIndex + 1}. ${q.q}`;
+    optionsDiv.innerHTML = '';
+
+    if(questionTimer) clearTimeout(questionTimer);
+
+    questionTimer = setTimeout(() => {
+      if(!answered){
+        answered = true;
+        disableOptions();
+        setTimeout(() => {
+          currentQIndex++;
+          if(currentQIndex < questions.length){
+            showQuestion();
+          } else {
+            showResult();
+          }
+        }, 500);
+      }
+    }, 10000);
+
+    q.opts.forEach((opt, i) => {
+      let btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if(answered) return;
+        answered = true;
+        clearTimeout(questionTimer);
+        if(i === q.a){
+          btn.classList.add('correct');
+          score++;
+        } else {
+          btn.classList.add('wrong');
+          optionsDiv.children[q.a].classList.add('correct');
+        }
+        disableOptions();
+        setTimeout(() => {
+          currentQIndex++;
+          if(currentQIndex < questions.length){
+            showQuestion();
+          } else {
+            showResult();
+          }
+        }, 1000);
+      };
+      optionsDiv.appendChild(btn);
+    });
+  }
+
+  function disableOptions(){
+    Array.from(optionsDiv.children).forEach(b => b.disabled = true);
+  }
+
+  function showResult(){
+    questionText.parentElement.classList.add('hidden'); // छुपाएं सवाल और विकल्प
+    resultSection.classList.remove('hidden');
+    scoreText.textContent = `आपका स्कोर है ${score} / ${questions.length}`;
+  }
+</script>
+
+</body>
+</html>
